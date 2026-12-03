@@ -13,7 +13,7 @@
 #
 # What it doesn't do:
 #   - Mint the API token. Cloudflare has no CLI for that, so it's one dashboard
-#     step: My Profile -> API Tokens -> Create Token -> "Edit Cloudflare Workers".
+#     step (Part 2, Step 4.2; the script prints the click path when it asks).
 #   - Create D1 or R2. That's a per-project decision (Part 2, Step 4.3), and
 #     each needs a production and a staging copy (see wrangler.toml).
 #   - Deploy. Deploys only happen through GitHub Actions: merge to `staging`
@@ -143,14 +143,15 @@ done
 
 echo ""
 echo "== 4. Cloudflare API token =="
-echo "If you don't have one for this project yet:"
-echo "  dash.cloudflare.com -> My Profile -> API Tokens -> Create Token -> \"Edit Cloudflare Workers\" -> Use template"
+echo "If you don't have one for this project yet (setup guide Part 2, Step 4.2):"
+echo "  dash.cloudflare.com -> profile icon (top right) -> Settings -> API credentials -> API tokens"
+echo "  -> Create token -> \"Edit Cloudflare Workers\" template."
 echo "  Name it \"${PROJECT_NAME} Edit Cloudflare Workers\"."
-echo "  Permissions: keep the template's rows, then + Add more: Account -> D1 -> Edit."
-echo "    (Workers R2 Storage: Edit is already in the template; a second R2 row can't be set to Edit.)"
-echo "  Account Resources: Include -> your account."
-echo "  Zone Resources: Include -> All zones from an account -> your account, so a domain added later is covered."
-echo "  No IP filtering, no expiry. Cloudflare shows the token only once: save it in 1Password."
+echo "  The permissions come grouped in policy cards. Set each card's scope with its pencil icon:"
+echo "    Zone policy:    Include -> All zones from an account -> your account (custom domains need it)."
+echo "    Account policy: Include -> your account. Using D1? Add D1 -> Edit here."
+echo "    User policy:    leave it."
+echo "  No expiration, no IP filtering. Cloudflare shows the token once: save it in 1Password."
 read -r -s -p "Paste the API token (input hidden, Enter to skip): " CF_API_TOKEN
 echo ""
 
