@@ -58,18 +58,39 @@ echo "GitHub repo: $REPO"
 
 ACCOUNT_ID="${CF_ACCOUNT_ID:-}"
 if [[ -z "$ACCOUNT_ID" ]]; then
-  if ! WHOAMI=$(bunx wrangler whoami 2>&1); then
-    echo "$WHOAMI"
-    echo "Not logged in to wrangler. Run: bunx wrangler login"
+  # Run whoami from an empty folder. Inside the repo, wrangler reads
+  # wrangler.toml first and rejects the unfilled "[PROJECT-NAME]" as a Worker
+  # name, so whoami fails on a fresh clone even when you're logged in. Pinned
+  # to package.json's wrangler so it's the version the deploys use.
+  WRANGLER_VERSION=$(grep -oE '"wrangler": *"[^"]+"' package.json | grep -oE '[0-9][^"]*' || true)
+  #
+  # --json, because plain whoami exits 0 when you're logged out. --json exits
+  # non-zero and prints {"loggedIn":false}, so the two failures can be told
+  # apart without matching wrangler's prose (its help text also says "not
+  # authenticated").
+  WHOAMI_DIR=$(mktemp -d)
+  if ! WHOAMI=$(cd "$WHOAMI_DIR" && bunx "wrangler@${WRANGLER_VERSION:-latest}" whoami --json 2>"$WHOAMI_DIR/stderr"); then
+    if grep -qE '"loggedIn": *false' <<<"$WHOAMI"; then
+      echo "Not logged in to wrangler. Run: bunx wrangler login"
+    else
+      cat "$WHOAMI_DIR/stderr"
+      echo "wrangler whoami failed (output above). Fix that, or set CF_ACCOUNT_ID to skip this check."
+    fi
+    rm -rf "$WHOAMI_DIR"
     exit 1
   fi
-  echo "$WHOAMI"
-  IDS=$(grep -oE '\b[a-f0-9]{32}\b' <<<"$WHOAMI" | sort -u || true)
+  rm -rf "$WHOAMI_DIR"
+  # Each account's "id" line is followed by its "name" line.
+  ACCOUNTS=$(grep -A1 -E '"id": *"[a-f0-9]{32}"' <<<"$WHOAMI" | grep -oE '"(id|name)": *"[^"]*"' | cut -d'"' -f4 | paste - - || true)
+  IDS=$(cut -f1 <<<"$ACCOUNTS" | grep . | sort -u || true)
   COUNT=$(grep -c . <<<"$IDS" || true)
   if [[ "$COUNT" -eq 1 ]]; then
     ACCOUNT_ID="$IDS"
   else
-    [[ "$COUNT" -gt 1 ]] && echo "More than one Cloudflare account is listed above."
+    if [[ "$COUNT" -gt 1 ]]; then
+      echo "More than one Cloudflare account:"
+      sed 's/^/  /' <<<"$ACCOUNTS"
+    fi
     read -r -p "Paste the Cloudflare Account ID to use: " ACCOUNT_ID
   fi
 fi
