@@ -15,6 +15,23 @@ main = "src/worker.ts"
 compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]
 
+# Custom domains (setup guide Part 2, Step 6.4). Set here, not in the
+# dashboard: the deploy creates the DNS record and certificate, and a
+# dashboard change can be reset by the next deploy. scripts/provision.sh
+# fills in [DOMAIN]. Uncomment once the domain is Active on Cloudflare and
+# the staging domain loads. Drop the www line if the site doesn't use it.
+#
+# If [DOMAIN] still serves a live site somewhere else (a migration), leave
+# all of this commented, with workers_dev on, until the cutover. Uncommenting
+# the routes is what moves the live domain onto this Worker.
+# routes = [
+#   { pattern = "[DOMAIN]", custom_domain = true },
+#   { pattern = "www.[DOMAIN]", custom_domain = true },
+# ]
+# Once the custom domain loads, close the workers.dev and preview URLs.
+# workers_dev = false
+# preview_urls = false
+
 # Static assets from the Vite build. SPA fallback serves index.html for
 # client-side routes (TanStack Router) instead of returning 404.
 #
@@ -53,6 +70,14 @@ run_worker_first = ["/*", "!/assets/*"]
 
 [env.staging]
 name = "[PROJECT-NAME]-staging"
+
+# Staging's custom domain (Part 2, Step 6.4). Uncomment once [DOMAIN] is
+# Active on Cloudflare; the next staging deploy attaches it. Then, once it
+# loads (and it's behind Cloudflare Access if staging is gated), close the
+# workers.dev and preview URLs too, or they're a way around Access.
+# routes = [{ pattern = "staging.[DOMAIN]", custom_domain = true }]
+# workers_dev = false
+# preview_urls = false
 
 # Not inherited: this block replaces the top-level [assets] rather than
 # merging with it. Keep it identical, or staging silently loses the SEO rewrite.

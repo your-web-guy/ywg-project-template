@@ -61,6 +61,21 @@ function problems(e: Entry, root = ROOT): string[] {
   return out
 }
 
+/** Paths of every bare TOML date or time in a parsed document. smol-toml
+ *  accepts them (as Date objects), but Bun's TOML parser rejects the file, so
+ *  any value that isn't a quoted string fails here instead of in production.
+ *  Checks the whole file rather than one key: the [meta] table is optional
+ *  (Cowork's invariants files don't carry one), and a date can turn up
+ *  anywhere. */
+function bareDates(value: unknown, path = ''): string[] {
+  if (value instanceof Date) return [path || '(root)']
+  if (Array.isArray(value)) return value.flatMap((v, i) => bareDates(v, `${path}[${i}]`))
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([k, v]) => bareDates(v, path ? `${path}.${k}` : k))
+  }
+  return []
+}
+
 const doc = parse(readFileSync(join(ROOT, 'invariants.toml'), 'utf8')) as {
   meta?: Entry
   invariant?: Entry[]
@@ -82,8 +97,8 @@ describe('invariants.toml is well formed', () => {
     expect(dupes, 'duplicate ids').toEqual([])
   })
 
-  it('meta.updated is a quoted string, not a bare TOML date', () => {
-    expect(typeof doc.meta?.updated).toBe('string')
+  it('writes every date as a quoted string, not a bare TOML date', () => {
+    expect(bareDates(doc), 'bare TOML dates (Bun rejects these; quote them)').toEqual([])
   })
 
   it('the contract catches what it is for (positive control)', () => {
@@ -91,6 +106,8 @@ describe('invariants.toml is well formed', () => {
     expect(problems(bad).length).toBeGreaterThanOrEqual(5)
     const lying = { id: 'INV-999', rule: 'r', check: 'c', refs: ['PRD'], status: 'implemented', test: 'nope.test.ts' }
     expect(problems(lying)).toEqual(['INV-999: test file nope.test.ts does not exist'])
+    const dated = parse('[meta]\nupdated = 2026-11-04\n[[invariant]]\nadded = 2026-11-05T10:00:00Z\n')
+    expect(bareDates(dated)).toEqual(['meta.updated', 'invariant[0].added'])
   })
 })
 

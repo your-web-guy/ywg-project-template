@@ -7,7 +7,7 @@
 #   1. Confirms wrangler and gh are logged in, and finds the Cloudflare account ID.
 #   2. Fills the [PROJECT-NAME] placeholder in wrangler.toml, both deploy workflows,
 #      src/services/seo.ts and index.html, and [DOMAIN] (the production domain)
-#      in the last two.
+#      in seo.ts, index.html and wrangler.toml's commented custom-domain routes.
 #   3. Makes sure the GitHub environments `staging` and `production` exist.
 #   4. Pushes CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to both environments.
 #
@@ -116,8 +116,9 @@ grep -q "^name = \"${PROJECT_NAME}\"" wrangler.toml \
 echo ""
 echo "== 2b. Fill in the production domain =="
 # The canonical and og:url on every page point here, on staging too, so it's
-# the domain the site will live on, not the workers.dev URL.
-DOMAIN_FILES=(src/services/seo.ts index.html)
+# the domain the site will live on, not the workers.dev URL. wrangler.toml
+# only gets it in commented-out routes: nothing attaches until Step 6.4.
+DOMAIN_FILES=(src/services/seo.ts index.html wrangler.toml)
 if grep -q '\[DOMAIN\]' "${DOMAIN_FILES[@]}" 2>/dev/null; then
   DOMAIN="${PROJECT_DOMAIN:-}"
   [[ -z "$DOMAIN" ]] && read -r -p "Production domain, no https:// (e.g. example.com; Enter to skip): " DOMAIN

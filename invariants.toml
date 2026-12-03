@@ -18,7 +18,10 @@
 # silently passes.
 #
 # Write dates as quoted strings ("2026-11-04"). Bun's TOML parser rejects
-# bare dates.
+# bare dates, so the test fails on any it finds.
+#
+# [meta] is optional: keep it if it helps, but an invariants file from Cowork
+# without one passes as it is.
 
 [meta]
 project = "[project-name]"
